@@ -6,6 +6,7 @@ et rend un PDF. La topologie réseau n'est plus codée en dur : elle est
 déduite du profil par `choose_topology()`.
 """
 
+import os
 import re
 
 # --------------------------------------------------------------------------- #
@@ -261,9 +262,28 @@ def build_carbone_payload(parsed):
     return payload
 
 
-def generate_pdf(parsed, template_path="template.docx", output_path="rapport.pdf"):
-    """Génère le PDF d'audit à partir du profil `parsed` via Carbone."""
+def generate_pdf(parsed, template_path="template.docx", output_path="rapport.pdf",
+                 client_id=None, persist=True):
+    """Génère le PDF d'audit à partir du profil `parsed` via Carbone.
+
+    Si Supabase est configuré (cf. db.py) :
+      * on réutilise un PDF déjà généré pour un payload identique (cache) ;
+      * on téléverse le PDF dans Storage et on persiste l'audit.
+    Tout cela reste optionnel : sans Supabase ni Carbone, la fonction renvoie
+    simplement le payload calculé.
+    """
+    topo = choose_topology(parsed)
     payload = build_carbone_payload(parsed)
+
+    # Cache : un audit identique a déjà été produit -> on renvoie son chemin.
+    if persist:
+        try:
+            import db
+            cached = db.find_cached_audit(payload, client_id=client_id)
+            if cached and cached.get("pdf_path"):
+                return cached["pdf_path"]
+        except Exception:
+            pass  # le cache ne doit jamais bloquer la génération
 
     try:
         import carbone  # SDK Carbone (optionnel selon l'environnement)
@@ -275,6 +295,20 @@ def generate_pdf(parsed, template_path="template.docx", output_path="rapport.pdf
     rendered = carbone.render(template_path, payload, options)
     with open(output_path, "wb") as fh:
         fh.write(rendered)
+
+    # Persistance Supabase (Storage + table audits), best-effort.
+    if persist:
+        try:
+            import db
+            stored_path = db.upload_pdf(rendered, os.path.basename(output_path))
+            db.save_audit(parsed, topo, payload,
+                          pdf_path=stored_path or output_path,
+                          client_id=client_id)
+            if stored_path:
+                return stored_path
+        except Exception:
+            pass  # la persistance ne doit jamais faire échouer la génération
+
     return output_path
 
 
