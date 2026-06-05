@@ -1,0 +1,10 @@
+# Dépendances Python du pipeline NetArchAI.
+
+# Persistance Supabase (cf. db.py). Optionnelle au runtime : si absente,
+# db.py dégrade proprement et le pipeline fonctionne hors-ligne.
+supabase>=2.4
+
+# Génération PDF via Carbone.
+# Carbone est avant tout un SDK Node / l'API Carbone Cloud.
+# Pour une intégration Python, décommenter le SDK retenu :
+# carbone-sdk>=1.0
