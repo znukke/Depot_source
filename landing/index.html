@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NetArchAI — votre réseau, expliqué simplement</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="hero">
+    <h1>Quel réseau pour votre structure ?</h1>
+    <p class="sub">Répondez à quelques questions toutes simples. On vous
+      explique, en français clair, l'organisation réseau qui vous convient —
+      sans jargon, sans prise de tête.</p>
+  </header>
+
+  <main>
+    <section id="formules">
+      <h2>Choisissez votre formule</h2>
+      <div id="cartes" class="cartes"><!-- rempli par app.js --></div>
+    </section>
+
+    <section id="questionnaire" class="hidden">
+      <button class="retour" id="retour">← changer de formule</button>
+      <h2 id="form-titre"></h2>
+      <form id="form"><!-- rempli par app.js --></form>
+    </section>
+
+    <section id="resultat" class="hidden">
+      <div class="carte-resultat">
+        <p class="reco" id="res-resume"></p>
+        <p class="badge" id="res-topo"></p>
+        <a id="res-pdf" class="pdf hidden" href="#" target="_blank">
+          📄 Télécharger le rapport PDF</a>
+        <details id="res-details">
+          <summary>Détails techniques (pour votre informaticien)</summary>
+          <p id="res-justif"></p>
+        </details>
+      </div>
+      <button class="retour" id="recommencer">↺ recommencer</button>
+    </section>
+  </main>
+
+  <footer class="pied">NetArchAI · une reco claire, un rapport prêt à
+    partager.</footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

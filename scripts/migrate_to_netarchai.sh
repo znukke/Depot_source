@@ -20,11 +20,22 @@ SRC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # Fichiers à transférer (chemins relatifs à la racine du dépôt).
 FILES=(
   main.py
+  profil.py
+  pdf_gotenberg.py
+  server.py
   db.py
   .gitignore
+  .mcp.json
+  CLAUDE.md
   requirements.txt
   .env.example
+  landing/index.html
+  landing/style.css
+  landing/app.js
+  tests/test_topology.py
+  tests/test_profil.py
   supabase/migrations/0001_init.sql
+  supabase/migrations/0002_service_audit_policy.sql
 )
 
 WORK="$(mktemp -d)"

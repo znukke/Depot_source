@@ -112,6 +112,12 @@ def _has_dense_dc(roles, parsed):
     """Datacenter / virtualisation dense : rôles serveurs nombreux ou virtu."""
     if len(roles) >= 4:
         return True
+    # Indicateur explicite issu des formules (case "virtualisation" cochée).
+    for key, value in parsed.items():
+        k = str(key).lower()
+        if any(t in k for t in ("virtualis", "datacenter", "data_center",
+                                "dc_dense")) and _is_truthy(value):
+            return True
     haystack = " ".join(roles).lower() + " " + " ".join(
         str(v).lower() for v in parsed.values() if isinstance(v, str)
     )
@@ -129,6 +135,45 @@ def _needs_high_availability(parsed):
         "tolérance de panne", "tolerance de panne", "zéro interruption",
         "99,9", "99.9", "99,99", "99.99",
     ))
+
+
+# --------------------------------------------------------------------------- #
+#  Vulgarisation : un résumé sans jargon pour les non-initiés                  #
+# --------------------------------------------------------------------------- #
+
+_RESUME_BASE = {
+    "etoile": (
+        "Tous vos ordinateurs se branchent sur un seul boîtier central, comme "
+        "les rayons d'une roue. C'est simple, économique et largement suffisant "
+        "pour votre taille."
+    ),
+    "collapsed": (
+        "Votre réseau s'organise en deux niveaux : un point central qui gère "
+        "tout, et des points de raccordement où se branchent vos ordinateurs. "
+        "Un bon équilibre pour une structure qui grandit."
+    ),
+    "three_tier": (
+        "Votre réseau s'organise en trois niveaux pour relier plusieurs "
+        "bâtiments sans embouteillage, même avec beaucoup de matériel. C'est "
+        "l'organisation des grandes structures."
+    ),
+}
+
+
+def _resume_simple(archi, dc_dense, high_avail):
+    """Construit une explication en français courant, sans terme technique."""
+    parts = [_RESUME_BASE.get(archi, _RESUME_BASE["etoile"])]
+    if dc_dense:
+        parts.append(
+            "Comme vous avez beaucoup de serveurs, on ajoute une partie dédiée "
+            "qui les fait communiquer très vite entre eux."
+        )
+    if high_avail:
+        parts.append(
+            "Et comme une panne vous coûterait cher, on double les liaisons "
+            "importantes : si un câble lâche, tout continue de fonctionner."
+        )
+    return " ".join(parts)
 
 
 # --------------------------------------------------------------------------- #
@@ -224,10 +269,19 @@ def choose_topology(parsed):
             "redondants) sur les liens critiques et les équipements de cœur."
         )
 
+    # Étiquette d'architecture (pour le résumé grand public, sans jargon).
+    if "Three-tier" in topo:
+        archi = "three_tier"
+    elif "Collapsed" in topo:
+        archi = "collapsed"
+    else:
+        archi = "etoile"
+
     return {
         "topologie": topo,
         "topologie_recommandee": topo,
         "justification": " ".join(reasons),
+        "resume_simple": _resume_simple(archi, dc_dense, high_avail),
         "details": {
             "nb_sites": sites,
             "nb_postes": postes,
@@ -285,14 +339,14 @@ def generate_pdf(parsed, template_path="template.docx", output_path="rapport.pdf
         except Exception:
             pass  # le cache ne doit jamais bloquer la génération
 
-    try:
-        import carbone  # SDK Carbone (optionnel selon l'environnement)
-    except ImportError:
-        # Pas de SDK dispo : on renvoie le payload pour les tests / appelants.
+    # Rendu PDF via Gotenberg (HTML -> PDF par Chromium). Optionnel : sans
+    # GOTENBERG_URL, generate_report_pdf renvoie None et on retombe sur le
+    # payload calculé (utile pour les tests et les appels hors-ligne).
+    import pdf_gotenberg
+    rendered = pdf_gotenberg.generate_report_pdf(parsed, topo)
+    if rendered is None:
         return payload
 
-    options = {"convertTo": "pdf"}
-    rendered = carbone.render(template_path, payload, options)
     with open(output_path, "wb") as fh:
         fh.write(rendered)
 
